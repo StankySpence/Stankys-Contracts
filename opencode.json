@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "crypto-mcp": {
+      "type": "local",
+      "command": ["node", "/home/stanky/Desktop/mcp-server/server.js"],
+      "environment": {
+        "ETH_PROJECT_PATH": "/home/stanky/Desktop/mcp-server/eth-project",
+        "LOCALHOST_PRIVATE_KEY": "c95761284c83b5b535fadad57db9955c907eec9e0e52d7846d00ffd976382e04"
+      },
+      "enabled": true
+    }
+  }
+}

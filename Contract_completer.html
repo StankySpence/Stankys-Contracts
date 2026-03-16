@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MetaMask Contract Dashboard</title>
+    <style>
+        body { background: #0f172a; color: #f1f5f9; font-family: 'Segoe UI', sans-serif; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: #1e293b; padding: 30px; border-radius: 15px; border: 1px solid #627eea; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .input-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex-grow: 1; padding: 12px; background: #020617; border: 1px solid #444; color: white; border-radius: 6px; }
+        button { cursor: pointer; border-radius: 6px; font-weight: bold; border: none; padding: 12px 20px; transition: 0.2s; }
+        .btn-wallet { background: #f59e0b; color: #000; }
+        .btn-wallet.connected { background: #10b981; color: white; }
+        .btn-load { background: #627eea; color: white; }
+        .func-card { background: #0f172a; padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 5px solid #3b82f6; }
+        .func-write { border-left-color: #f59e0b; }
+    </style>
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js" type="application/javascript"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Master Dashboard</h1>
+            <button id="connectBtn" class="btn-wallet" onclick="connectWallet()">Connect MetaMask</button>
+        </div>
+
+        <div class="input-bar">
+            <input type="text" id="targetAddr" placeholder="Contract Address..." value="0xae7ab96520de3a18e5e111b5eaab095312d7fe84">
+            <button class="btn-load" onclick="loadDashboard()">Load Logic</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const API_KEY = 'FE8DQYQ588AG2JNZFFDJXPB2N9BPMWEVY8';
+        let provider, signer, currentAbi = [];
+
+        async function connectWallet() {
+            if (typeof window.ethereum !== 'undefined') {
+                try {
+                    // This triggers the MetaMask popup directly
+                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    signer = provider.getSigner();
+                    
+                    const btn = document.getElementById('connectBtn');
+                    btn.innerText = `Connected: ${accounts[0].substring(0,6)}...`;
+                    btn.className = 'btn-wallet connected';
+                } catch (err) {
+                    alert("User rejected the connection.");
+                }
+            } else {
+                alert("MetaMask not found. Please install the extension.");
+            }
+        }
+
+        async function loadDashboard() {
+            const addr = document.getElementById('targetAddr').value.trim();
+            const results = document.getElementById('results');
+            results.innerHTML = "Querying Etherscan API...";
+
+            try {
+                // Check for Proxy (like stETH or Gnosis)
+                const source = await fetch(`https://api.etherscan.io/v2/api?apikey=${API_KEY}&chainid=1&module=contract&action=getsourcecode&address=${addr}`).then(r=>r.json());
+                let logicAddr = (source.result[0].Proxy === '1') ? source.result[0].Implementation : addr;
+
+                const abiRes = await fetch(`https://api.etherscan.io/v2/api?apikey=${API_KEY}&chainid=1&module=contract&action=getabi&address=${logicAddr}`).then(r=>r.json());
+                currentAbi = JSON.parse(abiRes.result);
+                render(addr);
+            } catch (e) {
+                results.innerHTML = "Error: Check address and API key.";
+            }
+        }
+
+        function render(contractAddr) {
+            const results = document.getElementById('results');
+            results.innerHTML = "";
+            
+            currentAbi.filter(f => f.type === 'function').forEach((f, i) => {
+                const isWrite = (f.stateMutability !== 'view' && f.stateMutability !== 'pure');
+                const card = document.createElement('div');
+                card.className = `func-card ${isWrite ? 'func-write' : ''}`;
+                
+                card.innerHTML = `
+                    <strong>${f.name}</strong> <small>(${f.stateMutability})</small>
+                    <button style="width:100%; margin-top:10px;" onclick="execute('${f.name}', ${isWrite}, '${contractAddr}')">
+                        ${isWrite ? 'Submit Transaction' : 'Query Data'}
+                    </button>
+                `;
+                results.appendChild(card);
+            });
+        }
+
+        async function execute(name, isWrite, addr) {
+            if (!signer) return alert("Please connect MetaMask first!");
+            const contract = new ethers.Contract(addr, currentAbi, signer);
+            
+            try {
+                if (isWrite) {
+                    const tx = await contract[name](); // Basic call (assumes no params for this test)
+                    alert(`Transaction Sent: ${tx.hash}`);
+                } else {
+                    const val = await contract[name]();
+                    alert(`Data: ${val}`);
+                }
+            } catch (e) {
+                alert(`Error: ${e.message}`);
+            }
+        }
+    </script>
+</body>
+</html>

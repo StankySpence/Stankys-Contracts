@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Etherscan API - Drag to Bookmarks</title>
+    <style>
+        body { background: #1a1a2e; color: #eee; font-family: sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; }
+        h1 { color: #627eea; }
+        .bookmarklet { 
+            display: inline-block; 
+            background: #4ade80; 
+            color: black; 
+            padding: 15px 30px; 
+            border-radius: 8px; 
+            font-size: 18px; 
+            cursor: grab;
+            text-decoration: none;
+            margin: 20px 0;
+        }
+        .instructions { background: #16213e; padding: 20px; border-radius: 8px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <h1>Etherscan API Button</h1>
+    <p><strong>Step 1:</strong> Drag this button to your bookmarks bar:</p>
+    
+    <a class="bookmarklet" href="javascript:(function(){const%20API_KEY='FE8DQYQ588AG2JNZFFDJXPB2N9BPMWEVY8';const%20address=location.pathname.includes('/address/')?location.pathname.split('/address/')[1].split('?')[0]:location.pathname.includes('/contract/')?location.pathname.split('/contract/')[1].split('?')[0]:null;if(!address||!/^0x[a-fA-F0-9]{40}$/.test(address)){alert('Please%20go%20to%20an%20etherscan%20contract%20address%20page');throw%20new%20Error('Not%20a%20contract%20page')}%0Aconst%20panel=document.createElement('div');panel.id='eth-api-panel';panel.style.cssText='position:fixed;left:20px;top:100px;z-index:99999;background:#1a1a2e;border:2px%20solid%23627eea;border-radius:10px;padding:20px;max-width:350px;';panel.innerHTML='<h3%20style=color:#627eea;margin:0%200%2015px%200;>Etherscan%20API</h3><p>Loading...</p>';document.body.appendChild(panel);%0Aconst%20url=new%20URL('https://api.etherscan.io/v2/api');url.searchParams.set('apikey',API_KEY);url.searchParams.set('chainid','1');url.searchParams.set('module','contract');url.searchParams.set('action','getabi');url.searchParams.set('address',address);%0Afetch(url).then(r=>r.json()).then(data=>{if(data.status==='1'){const%20abi=JSON.parse(data.result);const%20funcs=abi.filter(f=>f.type==='function');const%20read=funcs.filter(f=>['view','pure'].includes(f.stateMutability));const%20write=funcs.filter(f=>!['view','pure'].includes(f.stateMutability));panel.innerHTML='<h3%20style=color:#627eea;margin:0%200%2015px%200;>Etherscan%20API</h3><p%20style=font-size:12px;word-break:break-all;>'+address+'</p><p><strong>Functions:</strong%20'+funcs.length+'</p><p%20style=color:#4ade80;>Read%20'+read.length+'</p><p%20style=color:#f59e0b;>Write%20'+write.length+'</p><button%20onclick=\"this.parentElement.remove()\"%20style=margin-top:10px;padding:8px;background:#f87171;border:none;border-radius:4px;cursor:pointer;>Close</button>'}else{panel.innerHTML='<h3%20style=color:#627eea;margin:0%200%2015px%200;>Etherscan%20API</h3><p>ABI%20not%20found</p><button%20onclick=\"this.parentElement.remove()\"%20style=margin-top:10px;padding:8px;background:#f87171;border:none;border-radius:4px;cursor:pointer;>Close</button>'}}).catch(e=>{panel.innerHTML='<h3%20style=color:#627eea;margin:0%200%2015px%200;>Etherscan%20API</h3><p>Error:'+e.message+'</p><button%20onclick=\"this.parentElement.remove()\"%20style=margin-top:10px;padding:8px;background:#f87171;border:none;border-radius:4px;cursor:pointer;>Close</button>'}})();">
+        📡 Etherscan API
+    </a>
+    
+    <div class="instructions">
+        <h3>How to use:</h3>
+        <ol>
+            <li><strong>Drag the green button above</strong> to your bookmarks bar</li>
+            <li>Go to any contract on etherscan.io (like USDT: 0xdac17f958d2ee523a2206206994597c13d831ec7)</li>
+            <li><strong>Click the bookmark</strong> - it will show contract info</li>
+        </ol>
+    </div>
+    
+    <p>Test the API first:</p>
+    <a class="bookmarklet" href="data:text/html,<script>const%20API_KEY='FE8DQYQ588AG2JNZFFDJXPB2N9BPMWEVY8';fetch('https://api.etherscan.io/v2/api?apikey='+API_KEY+'&chainid=1&module=proxy&action=eth_blockNumber').then(r=>r.json()).then(d=>alert('API%20Works!%20Block:%20'+d.result)).catch(e=>alert('Error:%20'+e.message))<%2Fscript>">
+        Test API Connection
+    </a>
+</body>
+</html>

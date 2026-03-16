@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contract Master - Unlimited Logic</title>
+    <style>
+        body { background: #0f172a; color: #f1f5f9; font-family: 'Segoe UI', sans-serif; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: #1e293b; padding: 30px; border-radius: 12px; border: 1px solid #627eea; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #334155; padding-bottom: 15px; }
+        .input-bar { display: flex; gap: 10px; margin-bottom: 10px; }
+        input { flex-grow: 1; padding: 12px; background: #020617; border: 1px solid #444; color: white; border-radius: 6px; }
+        button { cursor: pointer; border-radius: 6px; font-weight: bold; border: none; padding: 12px 20px; transition: 0.2s; }
+        
+        .preset-row { display: flex; gap: 10px; margin-bottom: 25px; }
+        .btn-preset { background: #334155; color: #94a3b8; padding: 8px 15px; font-size: 12px; flex-grow: 1; }
+        .btn-preset:hover { background: #475569; color: #fff; }
+
+        .btn-wallet { background: #f59e0b; color: #000; }
+        .btn-wallet.connected { background: #10b981; color: white; }
+        .btn-load { background: #627eea; color: white; }
+        .btn-execute { width: 100%; margin-top: 15px; background: #334155; color: white; }
+        
+        .func-card { background: #0f172a; padding: 15px; border-radius: 10px; margin-bottom: 15px; border-left: 5px solid #3b82f6; }
+        .func-write { border-left-color: #f59e0b; }
+        .func-name { font-weight: bold; display: block; margin-bottom: 5px; }
+        .read-text { color: #4ade80; }
+        .write-text { color: #f59e0b; }
+        .status-tag { font-size: 10px; text-transform: uppercase; background: #334155; padding: 2px 6px; border-radius: 4px; float: right; }
+        
+        .proxy-banner { background: #f59e0b22; color: #f59e0b; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 13px; display: none; }
+        #debug-console { background: #000; color: #4ade80; font-family: monospace; font-size: 11px; padding: 10px; border-radius: 6px; margin-top: 20px; max-height: 120px; overflow-y: auto; white-space: pre-wrap; }
+        
+        label { font-size: 11px; color: #94a3b8; display: block; margin-top: 8px; }
+        .arg-input { width: 100%; padding: 8px; margin-top: 2px; background: #020617; color: white; border: 1px solid #444; border-radius: 4px; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Contract Master</h1>
+            <button id="connectBtn" class="btn-wallet" onclick="connectWallet()">Connect MetaMask</button>
+        </div>
+
+        <div class="input-bar">
+            <input type="text" id="contractAddr" placeholder="Contract Address..." value="0xb8176a66c0d0a84cfd4e403c89cf3416b1e798ad">
+            <button class="btn-load" onclick="loadContract()">Load Logic</button>
+        </div>
+
+        <div class="preset-row">
+            <button class="btn-preset" onclick="pasteMyWallet()">My Wallet</button>
+            <button class="btn-preset" onclick="getCreationInfo('creator')">Creator Address</button>
+            <button class="btn-preset" onclick="getCreationInfo('hash')">Creation Hash</button>
+        </div>
+
+        <div id="proxyNotice" class="proxy-banner">
+            ⚠️ <strong>Proxy Pattern Detected:</strong> Redirecting to implementation logic for full function list.
+        </div>
+
+        <div id="results"></div>
+        <div id="debug-console">System Online.</div>
+    </div>
+
+    <script>
+        // Paste your 4 keys here
+        const API_KEYS = [
+            'c9774db8dc9685280348f80826b0a1f26a840e82',
+            'AUMZ1KGNBGN342T3DQFKRGHR48R7UZJVT5',
+            'FE8DQYQ588AG2JNZFFDJXPB2N9BPMWEVY8',
+            'JS68QW2KPZKMB1845DG4E5ISS3QVXTCH6P',
+            '',
+            '',
+        ];
+        
+        let keyIndex = 0;
+        let provider, signer, currentAbi = [];
+
+        function getNextKey() {
+            const key = API_KEYS[keyIndex];
+            keyIndex = (keyIndex + 1) % API_KEYS.length;
+            return key;
+        }
+
+        function log(msg) {
+            const consoleBox = document.getElementById('debug-console');
+            consoleBox.textContent += `\n> ${msg}`;
+            consoleBox.scrollTop = consoleBox.scrollHeight;
+        }
+
+        function pasteMyWallet() {
+            document.getElementById('contractAddr').value = '0x7946781A8906c3390987c297f39616736444355A';
+            log("Search bar updated with your wallet address.");
+        }
+
+        async function getCreationInfo(type) {
+            const addr = document.getElementById('contractAddr').value.trim();
+            if(!addr) return alert("Enter an address first!");
+            const url = `https://api.etherscan.io/v2/api?apikey=${getNextKey()}&chainid=1&module=contract&action=getcontractcreation&contractaddresses=${addr}`;
+            
+            try {
+                const res = await fetch(url).then(r=>r.json());
+                if(res.status === '1' && res.result.length > 0) {
+                    const data = res.result[0];
+                    const val = (type === 'creator') ? data.contractCreator : data.txHash;
+                    alert(`${type.toUpperCase()}:\n${val}`);
+                    log(`${type}: ${val}`);
+                } else { log("Creation data not found."); }
+            } catch(e) { log(`API Error: ${e.message}`); }
+        }
+
+        async function connectWallet() {
+            if (typeof window.ethers === 'undefined') return alert("Ethers.js library failed to load.");
+            if (!window.ethereum) return alert("MetaMask not detected.");
+            try {
+                const metamask = window.ethereum.providers?.find(p => p.isMetaMask) || window.ethereum;
+                const accounts = await metamask.request({ method: 'eth_requestAccounts' });
+                provider = new ethers.providers.Web3Provider(metamask);
+                signer = provider.getSigner();
+                document.getElementById('connectBtn').innerText = `Connected: ${accounts[0].substring(0,6)}`;
+                document.getElementById('connectBtn').classList.add('connected');
+                log(`Authorized: ${accounts[0]}`);
+            } catch (err) { log(`Auth Error: ${err.message}`); }
+        }
+
+        async function loadContract() {
+            const addr = document.getElementById('contractAddr').value.trim();
+            try {
+                const source = await fetch(`https://api.etherscan.io/v2/api?apikey=${getNextKey()}&chainid=1&module=contract&action=getsourcecode&address=${addr}`).then(r=>r.json());
+                let logicAddr = (source.result[0].Proxy === '1') ? source.result[0].Implementation : addr;
+
+                if (source.result[0].Proxy === '1') {
+                    document.getElementById('proxyNotice').style.display = 'block';
+                    log(`Proxy detected. Jumping to ${logicAddr}`);
+                } else {
+                    document.getElementById('proxyNotice').style.display = 'none';
+                }
+
+                const abiRes = await fetch(`https://api.etherscan.io/v2/api?apikey=${getNextKey()}&chainid=1&module=contract&action=getabi&address=${logicAddr}`).then(r=>r.json());
+                currentAbi = JSON.parse(abiRes.result);
+                render(addr);
+                log(`Successfully loaded ${currentAbi.length} functions.`);
+            } catch (e) { log(`Load Error: ${e.message}`); }
+        }
+
+        function render(contractAddr) {
+            const results = document.getElementById('results');
+            results.innerHTML = "";
+            currentAbi.filter(f => f.type === 'function').forEach((f, i) => {
+                const isWrite = (f.stateMutability !== 'view' && f.stateMutability !== 'pure');
+                const card = document.createElement('div');
+                card.className = `func-card ${isWrite ? 'func-write' : ''}`;
+                
+                let inputs = f.inputs.map((input, idx) => `
+                    <label>${input.name} (${input.type})</label>
+                    <input type="text" id="arg_${i}_${idx}" class="arg-input" placeholder="Value">
+                `).join('');
+
+                card.innerHTML = `
+                    <span class="status-tag">${f.stateMutability}</span>
+                    <span class="func-name ${isWrite ? 'write-text' : 'read-text'}">${f.name}</span>
+                    ${inputs}
+                    <button class="btn-execute" onclick="execute('${f.name}', ${isWrite}, '${contractAddr}', ${i}, ${f.inputs.length})">
+                        ${isWrite ? 'Execute Transaction' : 'Query Data'}
+                    </button>
+                `;
+                results.appendChild(card);
+            });
+        }
+
+        async function execute(name, isWrite, addr, funcIdx, inputCount) {
+            if (!signer) return alert("Connect Wallet First!");
+            const contract = new ethers.Contract(addr, currentAbi, signer);
+            let args = [];
+            for(let j=0; j<inputCount; j++) {
+                let val = document.getElementById(`arg_${funcIdx}_${j}`).value;
+                if(!isNaN(val) && val.includes('.')) val = ethers.utils.parseUnits(val, 18);
+                args.push(val);
+            }
+            try {
+                log(`Executing: ${name}...`);
+                const res = await contract[name](...args);
+                log(isWrite ? `Tx Hash: ${res.hash}` : `Result: ${JSON.stringify(res)}`);
+                if (!isWrite) alert(`Result: ${JSON.stringify(res)}`);
+            } catch (e) { log(`Error: ${e.message}`); }
+        }
+    </script>
+</body>
+</html>

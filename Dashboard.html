@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Contract Interaction Dashboard</title>
+    <style>
+        body { background: #1a1a2e; color: #eee; font-family: 'Segoe UI', sans-serif; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: #16213e; padding: 30px; border-radius: 12px; border: 1px solid #627eea; }
+        input { width: 70%; padding: 12px; background: #0f172a; border: 1px solid #444; color: white; border-radius: 5px; }
+        button.primary { background: #627eea; color: white; padding: 12px 25px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .function-card { background: #1f2937; padding: 15px; margin-top: 15px; border-radius: 8px; border-left: 5px solid #10b981; }
+        .write { border-left-color: #f59e0b; }
+        .input-group { margin: 10px 0; }
+        label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Contract Reader & Completer</h1>
+        <p>Enter any contract address (BEDR, Gnosis, etc.) to load its functions.</p>
+        
+        <div class="input-group">
+            <input type="text" id="contractAddr" placeholder="0x..." value="0xb8176a66c0d0a84cfd4e403c89cf3416b1e798ad">
+            <button class="primary" onclick="loadContract()">Load Functions</button>
+        </div>
+
+        <div id="status" style="margin-top: 10px; font-style: italic; color: #f59e0b;"></div>
+        <div id="functionList"></div>
+    </div>
+
+    <script>
+        const API_KEY = 'FE8DQYQ588AG2JNZFFDJXPB2N9BPMWEVY8';
+
+        async function loadContract() {
+            const addr = document.getElementById('contractAddr').value.trim();
+            const status = document.getElementById('status');
+            const list = document.getElementById('functionList');
+            
+            status.innerText = "Scanning for Proxy/Implementation...";
+            list.innerHTML = "";
+
+            try {
+                // 1. Check for Proxy (Gnosis/EIP-1967)
+                const sourceRes = await fetch(`https://api.etherscan.io/v2/api?apikey=${API_KEY}&chainid=1&module=contract&action=getsourcecode&address=${addr}`);
+                const sourceData = await sourceRes.json();
+                
+                let targetAddr = addr;
+                if (sourceData.result[0].Proxy === '1' && sourceData.result[0].Implementation) {
+                    targetAddr = sourceData.result[0].Implementation;
+                    status.innerText = `Proxy Detected. Loading Implementation: ${targetAddr}`;
+                }
+
+                // 2. Get ABI
+                const abiRes = await fetch(`https://api.etherscan.io/v2/api?apikey=${API_KEY}&chainid=1&module=contract&action=getabi&address=${targetAddr}`);
+                const abiData = await abiRes.json();
+                const abi = JSON.parse(abiData.result);
+
+                status.innerText = "Contract Loaded Successfully.";
+
+                // 3. Build UI
+                abi.filter(f => f.type === 'function').forEach(f => {
+                    const isWrite = (f.stateMutability !== 'view' && f.stateMutability !== 'pure');
+                    const card = document.createElement('div');
+                    card.className = `function-card ${isWrite ? 'write' : ''}`;
+                    
+                    let inputsHtml = f.inputs.map((input, idx) => `
+                        <div style="margin-top:5px;">
+                            <label>${input.name} (${input.type})</label>
+                            <input type="text" class="arg-input" placeholder="Value for ${input.name}" style="width:90%; padding:5px;">
+                        </div>
+                    `).join('');
+
+                    card.innerHTML = `
+                        <strong>${f.name}</strong> <small style="color:#94a3b8">(${isWrite ? 'WRITE' : 'READ'})</small>
+                        ${inputsHtml}
+                        <button style="margin-top:10px; width:100%; padding:8px; cursor:pointer;" onclick="alert('Ready to execute ${f.name}. Connect a wallet to finish transaction.')">
+                            ${isWrite ? 'Execute Transaction' : 'Query Data'}
+                        </button>
+                    `;
+                    list.appendChild(card);
+                });
+
+            } catch (err) {
+                status.innerText = "Error: Make sure the address is verified on Etherscan.";
+            }
+        }
+    </script>
+</body>
+</html>

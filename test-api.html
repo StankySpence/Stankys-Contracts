@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Etherscan API Test</title>
+    <style>
+        body { background: #1a1a2e; color: #eee; font-family: sans-serif; padding: 20px; }
+        .btn { background: #627eea; color: white; padding: 15px 30px; border: none; border-radius: 8px; font-size: 18px; cursor: pointer; margin: 10px; }
+        .test-btn { background: #4ade80; color: black; }
+        #result { background: #16213e; padding: 20px; margin: 20px 0; border-radius: 8px; white-space: pre-wrap; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <h1>Etherscan API - Simple Test</h1>
+    <p>Test the API connection:</p>
+    <button class="btn test-btn" onclick="testApi()">Test API Connection</button>
+    <button class="btn" onclick="testContract()">Test USDT Contract</button>
+    <button class="btn" onclick="testAll()">Full Test</button>
+    
+    <h2>Result:</h2>
+    <div id="result">Click a button to test...</div>
+
+    <script>
+        const API_KEY = 'FE8DQYQ588AG2JNZFFDJXPB2N9BPMWEVY8';
+        
+        async function testApi() {
+            document.getElementById('result').textContent = 'Testing...';
+            try {
+                const url = new URL('https://api.etherscan.io/v2/api');
+                url.searchParams.set('apikey', API_KEY);
+                url.searchParams.set('chainid', '1');
+                url.searchParams.set('module', 'proxy');
+                url.searchParams.set('action', 'eth_blockNumber');
+                
+                const res = await fetch(url);
+                const data = await res.json();
+                document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+            } catch(e) {
+                document.getElementById('result').textContent = 'Error: ' + e.message;
+            }
+        }
+        
+        async function testContract() {
+            document.getElementById('result').textContent = 'Fetching USDT ABI...';
+            try {
+                const url = new URL('https://api.etherscan.io/v2/api');
+                url.searchParams.set('apikey', API_KEY);
+                url.searchParams.set('chainid', '1');
+                url.searchParams.set('module', 'contract');
+                url.searchParams.set('action', 'getabi');
+                url.searchParams.set('address', '0xdac17f958d2ee523a2206206994597c13d831ec7');
+                
+                const res = await fetch(url);
+                const data = await res.json();
+                document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+            } catch(e) {
+                document.getElementById('result').textContent = 'Error: ' + e.message;
+            }
+        }
+        
+        async function testAll() {
+            document.getElementById('result').textContent = 'Running full test...';
+            
+            // Test 1: Block number
+            let output = '=== TEST 1: Block Number ===\n';
+            try {
+                const url1 = new URL('https://api.etherscan.io/v2/api');
+                url1.searchParams.set('apikey', API_KEY);
+                url1.searchParams.set('chainid', '1');
+                url1.searchParams.set('module', 'proxy');
+                url1.searchParams.set('action', 'eth_blockNumber');
+                const res1 = await fetch(url1);
+                const data1 = await res1.json();
+                output += JSON.stringify(data1, null, 2) + '\n\n';
+            } catch(e) {
+                output += 'Error: ' + e.message + '\n\n';
+            }
+            
+            // Test 2: USDT Balance
+            output += '=== TEST 2: USDT Contract ABI ===\n';
+            try {
+                const url2 = new URL('https://api.etherscan.io/v2/api');
+                url2.searchParams.set('apikey', API_KEY);
+                url2.searchParams.set('chainid', '1');
+                url2.searchParams.set('module', 'contract');
+                url2.searchParams.set('action', 'getabi');
+                url2.searchParams.set('address', '0xdac17f958d2ee523a2206206994597c13d831ec7');
+                const res2 = await fetch(url2);
+                const data2 = await res2.json();
+                if(data2.status === '1') {
+                    const abi = JSON.parse(data2.result);
+                    const funcs = abi.filter(f => f.type === 'function');
+                    output += 'Success! Found ' + funcs.length + ' functions\n';
+                    const readOnly = funcs.filter(f => ['view','pure'].includes(f.stateMutability));
+                    const write = funcs.filter(f => !['view','pure'].includes(f.stateMutability));
+                    output += 'Read functions: ' + readOnly.length + '\n';
+                    output += 'Write functions: ' + write.length + '\n';
+                } else {
+                    output += data2.result + '\n';
+                }
+            } catch(e) {
+                output += 'Error: ' + e.message + '\n';
+            }
+            
+            document.getElementById('result').textContent = output;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Etherscan API - Simple</title>
+    <style>
+        body { background: #1a1a2e; color: #eee; font-family: sans-serif; padding: 40px; }
+        .btn { background: #4ade80; color: black; padding: 20px 40px; font-size: 24px; border: none; border-radius: 10px; cursor: pointer; display: block; margin: 20px 0; }
+        #output { background: #16213e; padding: 20px; border-radius: 10px; white-space: pre-wrap; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <h1>Click to Test API:</h1>
+    <button class="btn" onclick="runTest()">📡 Run API Test</button>
+    <div id="output">Results will appear here...</div>
+    
+    <script>
+        const API_KEY = 'FE8DQYQ588AG2JNZFFDJXPB2N9BPMWEVY8';
+        
+        async function runTest() {
+            const out = document.getElementById('output');
+            out.textContent = 'Testing...';
+            
+            // 1. Get block number
+            let text = '';
+            try {
+                const r1 = await fetch('https://api.etherscan.io/v2/api?apikey='+API_KEY+'&chainid=1&module=proxy&action=eth_blockNumber');
+                const d1 = await r1.json();
+                text += 'Block Number: ' + d1.result + '\n\n';
+            } catch(e) {
+                text += 'Error: ' + e.message + '\n\n';
+            }
+            
+            // 2. Get USDT contract
+            try {
+                const r2 = await fetch('https://api.etherscan.io/v2/api?apikey='+API_KEY+'&chainid=1&module=contract&action=getabi&address=0xdac17f958d2ee523a2206206994597c13d831ec7');
+                const d2 = await r2.json();
+                if(d2.status === '1') {
+                    const abi = JSON.parse(d2.result);
+                    const funcs = abi.filter(f => f.type === 'function');
+                    const read = funcs.filter(f => ['view','pure'].includes(f.stateMutability));
+                    const write = funcs.filter(f => !['view','pure'].includes(f.stateMutability));
+                    text += 'USDT Contract:\n';
+                    text += 'Total Functions: ' + funcs.length + '\n';
+                    text += 'Read: ' + read.length + '\n';
+                    text += 'Write: ' + write.length + '\n\n';
+                    text += 'SUCCESS! API is working.';
+                } else {
+                    text += 'ABI Error: ' + d2.result;
+                }
+            } catch(e) {
+                text += 'Error: ' + e.message;
+            }
+            
+            out.textContent = text;
+        }
+    </script>
+</body>
+</html>

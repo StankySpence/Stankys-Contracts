@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Etherscan API - Simple</title>
+    <style>
+        body { background: #1a1a2e; color: #eee; font-family: sans-serif; padding: 20px; }
+        .btn { background: #4ade80; color: black; padding: 15px 25px; font-size: 18px; border: none; border-radius: 8px; cursor: pointer; margin: 10px 0; display: block; width: 100%; max-width: 400px; }
+    </style>
+</head>
+<body>
+    <h1>Etherscan API</h1>
+    <p>1. Drag this button to your bookmarks bar:</p>
+    
+    <a class="btn" href="javascript:(function(){const%20k='FE8DQYQ588AG2JNZFFDJXPB2N9BPMWEVY8';const%20a=location.pathname.match(/\/(address|contract)\/([0-9a-fA-F]+)/);if(!a)return%20alert('Go%20to%20an%20etherscan%20contract%20page');const%20addr=a[2];const%20p=document.createElement('div');p.style='position:fixed;left:20px;top:100px;z-index:99999;background:#1a1a2e;border:2px%20solid%23627eea;padding:20px;border-radius:10px;max-width:300px;';p.innerHTML='<h3%20style=color:#627eea;margin:0%200%2010px;>Loading...</h3>';document.body.appendChild(p);fetch('https://api.etherscan.io/v2/api?apikey='+k+'&chainid=1&module=contract&action=getabi&address='+addr).then(r=>r.json()).then(d=>{if(d.status==='1'){const%20abi=JSON.parse(d.result);const%20fs=abi.filter(f=>f.type==='function');const%20r=fs.filter(f=>f.stateMutability==='view'||f.stateMutability==='pure');const%20w=fs.length-r.length;p.innerHTML='<h3%20style=color:#627eea;margin:0%200%2010px;>Contract%20API</h3><p%20style=font-size:12px;word-break:break-all;>'+addr+'</p><p>Functions:'+fs.length+'</p><p%20style=color:#4ade80;>Read:'+r.length+'</p><p%20style=color:#f59e0b;>Write:'+w.length+'</p><button%20onclick=this.parentElement.remove()%20style=margin-top:10px;>Close</button>'}else{p.innerHTML='<h3>Error</h3><p>'+d.result+'</p>'}}).catch(e=>p.innerHTML='<h3>Error</h3><p>'+e.message+'<//p>')})()">
+        📡 Drag to Bookmarks
+    </a>
+    
+    <h3>Or click to test on current page:</h3>
+    <button class="btn" onclick="eval(this.previousElementSibling.href.replace(/^javascript:/,''))">▶ Run Now</button>
+    
+    <div style="margin-top:30px;background:#16213e;padding:15px;border-radius:8px;">
+        <h3>How to use:</h3>
+        <ol>
+            <li>Drag the green button to bookmarks bar</li>
+            <li>Go to etherscan contract (e.g., USDT)</li>
+            <li>Click bookmark - shows contract info</li>
+        </ol>
+    </div>
+</body>
+</html>

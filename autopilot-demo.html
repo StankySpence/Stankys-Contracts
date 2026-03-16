@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Etherscan Autopilot Demo</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background: #0f172a; color: #eee; min-height: 100vh; padding: 20px;
+        }
+        h1 { color: #627eea; margin-bottom: 10px; }
+        .section { 
+            background: #1e293b; border-radius: 10px; padding: 20px; margin: 20px 0;
+            border: 1px solid #334155;
+        }
+        .address { 
+            font-family: monospace; background: #0f172a; padding: 15px; 
+            border-radius: 5px; word-break: break-all;
+        }
+        .btn {
+            background: #627eea; color: white; border: none; padding: 12px 24px;
+            border-radius: 5px; cursor: pointer; font-size: 16px; margin: 5px;
+        }
+        .btn:hover { background: #4a6fd9; }
+        .btn-success { background: #4ade80; color: #000; }
+        .btn-danger { background: #f87171; color: #000; }
+        pre { 
+            background: #0f172a; padding: 15px; border-radius: 5px; 
+            overflow: auto; max-height: 400px;
+        }
+        #output { display: none; }
+    </style>
+</head>
+<body>
+    <h1>🤖 Etherscan Autopilot Demo</h1>
+    <p>Simulating etherscan.io with autopilot features</p>
+
+    <div class="section">
+        <h3>📍 Current Page: Address</h3>
+        <p>Simulating: <span class="address">0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D</span> (Uniswap Router)</p>
+    </div>
+
+    <div class="section">
+        <h3>🧪 Test Autopilot Features</h3>
+        <button class="btn" onclick="testAutoExecute()">⚡ Test Auto-Execute</button>
+        <button class="btn" onclick="testQuickActions()">📋 Test Quick Actions</button>
+        <button class="btn btn-success" onclick="testMonitor()">🔔 Test Auto-Monitor</button>
+        <button class="btn" onclick="testAutoFill()">✏️ Test Auto-Fill</button>
+    </div>
+
+    <div class="section" id="output">
+        <h3>📡 API Result</h3>
+        <pre id="result"></pre>
+        <button class="btn btn-danger" onclick="document.getElementById('output').style.display='none'">Close</button>
+    </div>
+
+    <script>
+        const API_KEY = 'FE8DQYQ588AG2JNZFFDJXPB2N9BPMWEVY8';
+
+        async function fetchAPI(params) {
+            const url = new URL('https://api.etherscan.io/v2/api');
+            url.searchParams.set('apikey', API_KEY);
+            Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+            
+            const response = await fetch(url);
+            return await response.json();
+        }
+
+        async function testAutoExecute() {
+            const data = await fetchAPI({
+                chainid: '1',
+                module: 'contract',
+                action: 'getabi',
+                address: '0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D'
+            });
+            
+            showResult(data);
+            
+            if (data.status === '1') {
+                const abi = JSON.parse(data.result);
+                const viewFunctions = abi.filter(f => f.type === 'function' && ['view', 'pure'].includes(f.stateMutability));
+                alert(`✅ Auto-Execute detected ${viewFunctions.length} view functions!`);
+            }
+        }
+
+        async function testQuickActions() {
+            const data = await fetchAPI({
+                chainid: '1',
+                module: 'account',
+                action: 'balance',
+                address: '0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D'
+            });
+            
+            showResult(data);
+            alert('✅ Quick Actions panel would show: Balance, Transactions, Token Transfers, Contract ABI, etc.');
+        }
+
+        async function testMonitor() {
+            const data = await fetchAPI({
+                chainid: '1',
+                module: 'account',
+                action: 'txlist',
+                address: '0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D',
+                startblock: '0',
+                endblock: '99999999',
+                sort: 'desc',
+                limit: '5'
+            });
+            
+            showResult(data);
+            alert('✅ Auto-Monitor: Watching this address. Would notify you of new transactions!');
+        }
+
+        function testAutoFill() {
+            alert('✅ Auto-Fill: On a transaction page, would suggest pre-filled data based on current context.');
+        }
+
+        function showResult(data) {
+            document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+            document.getElementById('output').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
